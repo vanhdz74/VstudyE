@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: studye-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studye
+      POSTGRES_PASSWORD: studye_dev_password
+      POSTGRES_DB: studye
+    ports:
+      - "5435:5432"
+    volumes:
+      - studye_pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studye -d studye"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  vocabulary-service:
+    build:
+      context: ..
+      dockerfile: services/vocabulary-service/Dockerfile
+    container_name: studye-vocabulary-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      VOCAB_SERVICE_PORT: 4001
+      DATABASE_URL: postgresql://studye:studye_dev_password@postgres:5432/studye
+    ports:
+      - "4001:4001"
+
+  quiz-service:
+    build:
+      context: ..
+      dockerfile: services/quiz-service/Dockerfile
+    container_name: studye-quiz-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vocabulary-service:
+        condition: service_started
+    environment:
+      QUIZ_SERVICE_PORT: 4002
+      DATABASE_URL: postgresql://studye:studye_dev_password@postgres:5432/studye
+      VOCAB_SERVICE_URL: http://vocabulary-service:4001
+    ports:
+      - "4002:4002"
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    container_name: studye-web
+    restart: unless-stopped
+    depends_on:
+      vocabulary-service:
+        condition: service_started
+      quiz-service:
+        condition: service_started
+    environment:
+      PORT: 3001
+      VOCAB_SERVICE_URL: http://vocabulary-service:4001
+      QUIZ_SERVICE_URL: http://quiz-service:4002
+      NEXT_PUBLIC_APP_NAME: StudyE
+    ports:
+      - "3001:3001"
+
+volumes:
+  studye_pgdata:

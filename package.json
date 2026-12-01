@@ -1,0 +1,31 @@
+{
+  "name": "studye-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StudyE - Microservice Language Learning Platform (Flashcard & Quiz) built with Next.js, shadcn/ui, and PostgreSQL, embed-ready for VahizTech.",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n WEB,VOCAB,QUIZ -c cyan,green,magenta \"pnpm --filter @studye/web dev\" \"pnpm --filter @studye/vocabulary-service dev\" \"pnpm --filter @studye/quiz-service dev\"",
+    "dev:web": "pnpm --filter @studye/web dev",
+    "dev:vocab": "pnpm --filter @studye/vocabulary-service dev",
+    "dev:quiz": "pnpm --filter @studye/quiz-service dev",
+    "build": "pnpm --filter @studye/contracts build && pnpm --filter @studye/database build && pnpm --filter @studye/vocabulary-service build && pnpm --filter @studye/quiz-service build && pnpm --filter @studye/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @studye/contracts test && pnpm --filter @studye/quiz-service test && pnpm --filter @studye/vocabulary-service test",
+    "db:migrate": "pnpm --filter @studye/database migrate",
+    "db:seed": "pnpm --filter @studye/database seed",
+    "db:setup": "pnpm db:migrate && pnpm db:seed",
+    "docker:db": "docker compose -f infrastructure/docker-compose.yml up -d postgres",
+    "docker:up": "docker compose -f infrastructure/docker-compose.yml up -d --build",
+    "docker:down": "docker compose -f infrastructure/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
